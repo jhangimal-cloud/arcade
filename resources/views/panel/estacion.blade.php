@@ -103,7 +103,7 @@
         <div class="tablewrap"><table>
             <tbody>
             @forelse($top as $f)
-                <tr><td style="width:40px"><b>{{ $f->posicion }}</b></td><td><b>{{ $f->participant->name }}</b><br><span style="font-size:12px">{{ $f->partidas }} {{ $juego->esDuelo() ? 'duelos' : 'partidas' }}</span></td><td style="text-align:right"><b>{{ $juego->esDuelo() ? $f->victorias.'V · '.$f->derrotas.'D' : $juego->formatear($f->valor) }}</b></td></tr>
+                <tr><td style="width:40px"><b>{{ $f->posicion }}</b></td><td><b>{{ $f->participant->name }}</b><br><span style="font-size:12px">{{ $f->partidas }} {{ $juego->esDuelo() ? ($f->partidas === 1 ? 'duelo' : 'duelos') : ($f->partidas === 1 ? 'partida' : 'partidas') }}</span></td><td style="text-align:right"><b>{{ $juego->esDuelo() ? $f->victorias.'V · '.$f->derrotas.'D' : $juego->formatear($f->valor) }}</b></td></tr>
             @empty
                 <tr><td style="text-align:center;padding:18px">Sin ranking todavía.</td></tr>
             @endforelse

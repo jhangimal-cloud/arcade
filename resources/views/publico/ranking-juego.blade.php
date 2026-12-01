@@ -11,7 +11,7 @@
         @forelse($tabla as $f)
             <li class="row {{ $yo && $f->participant->id === $yo->id ? 'me' : '' }}">
                 <div class="pos p{{ $f->posicion }}">{{ $f->posicion }}</div>
-                <div class="who"><b>{{ $f->participant->name }}</b><span>{{ $f->partidas }} {{ $game->esDuelo() ? 'duelos' : 'partidas' }}</span></div>
+                <div class="who"><b>{{ $f->participant->name }}</b><span>{{ $f->partidas }} {{ $game->esDuelo() ? ($f->partidas === 1 ? 'duelo' : 'duelos') : ($f->partidas === 1 ? 'partida' : 'partidas') }}</span></div>
                 <div class="mark">{{ $game->esDuelo() ? $f->victorias.'V · '.$f->derrotas.'D' : $game->formatear($f->valor) }}</div>
             </li>
         @empty

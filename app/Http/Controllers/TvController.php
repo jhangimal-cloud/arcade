@@ -37,6 +37,8 @@ class TvController extends Controller
                 if ($t->esDuelo()) {
                     $total = $t->totalRondas();
                     $cruces = $t->matches()->with('participant1', 'participant2', 'winner')->get()
+                        // Cruces reales: con los dos sentados, o pendientes de rival. Los descansos ya resueltos no interesan.
+                        ->filter(fn ($m) => ! ($m->jugado() && (! $m->participant1_id || ! $m->participant2_id)))
                         ->filter(fn ($m) => $m->participant1_id || $m->participant2_id)
                         ->sortByDesc('round')->take(8)->sortBy([['round', 'asc'], ['position', 'asc']])->values()
                         ->map(fn ($m) => [
