@@ -16,6 +16,8 @@ class Station extends Model
 
     protected $casts = ['is_active' => 'boolean'];
 
+    protected $attributes = ['is_active' => true];
+
     protected static function booted(): void
     {
         static::creating(fn (Station $s) => $s->token ??= Str::random(32));

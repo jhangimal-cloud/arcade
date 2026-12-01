@@ -27,6 +27,8 @@ class Game extends Model
 
     protected $casts = ['is_active' => 'boolean'];
 
+    protected $attributes = ['is_active' => true, 'unit' => 'puntos'];
+
     protected static function booted(): void
     {
         static::creating(function (Game $game) {

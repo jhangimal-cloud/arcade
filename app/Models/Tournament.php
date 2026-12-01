@@ -14,6 +14,9 @@ class Tournament extends Model
 
     protected $fillable = ['event_id', 'game_id', 'name', 'type', 'status'];
 
+    /** El mismo valor por defecto que la base, para que una instancia recién creada ya sepa en qué estado está. */
+    protected $attributes = ['status' => self::INSCRIPCION];
+
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);

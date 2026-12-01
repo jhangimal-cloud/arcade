@@ -14,6 +14,8 @@ class Event extends Model
 
     protected $casts = ['starts_at' => 'datetime', 'ends_at' => 'datetime'];
 
+    protected $attributes = ['status' => 'activo'];
+
     protected static function booted(): void
     {
         static::creating(function (Event $event) {
