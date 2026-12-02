@@ -156,6 +156,15 @@ class TournamentController extends Controller
         return back()->with('status', 'Torneo finalizado. Los puestos quedaron fijados.');
     }
 
+    /** Vuelve a lanzar el podio en la TV, por ejemplo para la entrega de premios. */
+    public function podio(Tournament $tournament)
+    {
+        abort_unless($tournament->finalizado(), 409);
+        $tournament->update(['podio_at' => now()]);
+
+        return back()->with('status', 'Listo: la TV del evento mostrará el podio en unos segundos.');
+    }
+
     public function destroy(Tournament $tournament)
     {
         $evento = $tournament->event;

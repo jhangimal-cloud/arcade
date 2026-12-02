@@ -12,6 +12,9 @@
         @if($torneo->enCurso() && ! $torneo->esDuelo())
             <form method="POST" action="{{ route('panel.torneos.finalizar', $torneo) }}" onsubmit="return confirm('¿Finalizar y fijar los puestos?')">@csrf<button class="btn">Finalizar</button></form>
         @endif
+        @if($torneo->finalizado())
+            <form method="POST" action="{{ route('panel.torneos.podio', $torneo) }}">@csrf<button class="btn">🏆 Mostrar podio en la TV</button></form>
+        @endif
         <form method="POST" action="{{ route('panel.torneos.destroy', $torneo) }}" onsubmit="return confirm('¿Eliminar el torneo? Se pierden el cuadro y las marcas anotadas con él.')">@csrf @method('DELETE')<button class="btn danger">Eliminar</button></form>
     </div>
 </div>

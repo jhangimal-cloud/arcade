@@ -73,6 +73,7 @@ Route::middleware('auth')->prefix('panel')->name('panel.')->group(function () {
     Route::post('torneos/{tournament}/iniciar', [Panel\TournamentController::class, 'iniciar'])->name('torneos.iniciar');
     Route::post('torneos/{tournament}/puntaje', [Panel\TournamentController::class, 'puntaje'])->name('torneos.puntaje');
     Route::post('torneos/{tournament}/finalizar', [Panel\TournamentController::class, 'finalizar'])->name('torneos.finalizar');
+    Route::post('torneos/{tournament}/podio', [Panel\TournamentController::class, 'podio'])->name('torneos.podio');
     Route::delete('torneos/{tournament}', [Panel\TournamentController::class, 'destroy'])->name('torneos.destroy');
     Route::post('cruces/{match}/resultado', [Panel\TournamentController::class, 'resultado'])->name('cruces.resultado');
 

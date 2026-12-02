@@ -33,6 +33,31 @@
         .gana{color:var(--lime);font-weight:800}
         .qr{position:fixed;right:40px;bottom:30px;display:flex;align-items:center;gap:14px;color:var(--muted);font-size:15px;font-weight:600}
         .qr .box{background:#fff;padding:6px;border-radius:12px}
+        /* Podio a pantalla completa al terminar un torneo */
+        .podio{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:40px 40px 0;background:radial-gradient(1200px 700px at 50% 20%,var(--glow),var(--bg) 70%),var(--bg);animation:fade .5s ease}
+        .podio[hidden]{display:none}
+        .podio canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+        .podio .titulo{position:absolute;top:56px;left:0;right:0;text-align:center}
+        .podio .titulo small{display:block;font-family:var(--pixel);font-size:18px;color:var(--gold);letter-spacing:.08em;text-shadow:0 0 24px color-mix(in srgb,var(--gold) 60%,transparent)}
+        .podio .titulo b{display:block;font-size:64px;font-weight:800;letter-spacing:-.02em;margin-top:18px}
+        .podio .titulo span{display:block;color:var(--muted);font-size:24px;font-weight:600;margin-top:6px}
+        .escalones{display:grid;grid-template-columns:repeat(3,minmax(0,380px));align-items:end;gap:26px;position:relative}
+        .escalon{display:flex;flex-direction:column;align-items:center;gap:16px}
+        .escalon .quien{text-align:center;opacity:0;animation:aparece .6s ease forwards}
+        .escalon .quien b{display:block;font-size:40px;font-weight:800;line-height:1.1}
+        .escalon .quien b + b{font-size:30px;margin-top:6px}
+        .escalon .bloque{width:100%;border-radius:22px 22px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:22px;font-family:var(--pixel);font-size:64px;color:var(--on-accent);transform-origin:bottom;transform:scaleY(0);animation:sube .9s cubic-bezier(.2,.9,.3,1.2) forwards}
+        .e1 .bloque{height:360px;background:linear-gradient(180deg,var(--gold),color-mix(in srgb,var(--gold) 60%,#000));box-shadow:0 0 80px -10px color-mix(in srgb,var(--gold) 70%,transparent)}
+        .e2 .bloque{height:260px;background:linear-gradient(180deg,#e6e9f2,#8d93a6)}
+        .e3 .bloque{height:190px;background:linear-gradient(180deg,#ffb27a,#a0582a)}
+        .e1 .quien b:first-child{color:var(--gold);text-shadow:0 0 30px color-mix(in srgb,var(--gold) 55%,transparent)}
+        .e3 .bloque{animation-delay:.2s}.e3 .quien{animation-delay:1.1s}
+        .e2 .bloque{animation-delay:.7s}.e2 .quien{animation-delay:1.6s}
+        .e1 .bloque{animation-delay:1.3s}.e1 .quien{animation-delay:2.3s}
+        @keyframes sube{to{transform:scaleY(1)}}
+        @keyframes aparece{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+        .card.podio-card .fila .nom{font-weight:800}
+        @media(prefers-reduced-motion:reduce){.escalon .bloque{transform:none;animation:none}.escalon .quien{opacity:1;animation:none}}
         .fade{animation:fade .6s ease}
         @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
     </style>
@@ -47,6 +72,7 @@
         <div class="meta"><b id="participantes">–</b>jugadores · <span id="partidas">–</span> partidas · <span id="hora"></span></div>
     </div>
     <div class="grid" id="grid"></div>
+    <div class="podio" id="podio" hidden aria-live="polite"><canvas id="confeti"></canvas><div class="titulo"><small>¡Campeón!</small><b id="podio-nombre"></b><span id="podio-juego"></span></div><div class="escalones" id="escalones"></div></div>
     <div class="qr"><div><b style="color:var(--text);display:block;font-size:17px">Mira tu puesto</b>Escanea el QR de cualquier consola</div></div>
 
 <script>
@@ -78,13 +104,70 @@
         return `<div class="card fade" style="border-color:color-mix(in srgb,var(--gold) 45%,transparent)"><h2>🏆 ${esc(t.nombre)}</h2><div class="plat">Torneo · ${esc(t.juego)}${t.formato ? ' · ' + esc(t.formato) : ''}</div>${cuerpo}</div>`;
     }
 
+    // ---- Podio ----
+    const DURACION_PODIO = 16000;
+    const CLAVE_VISTOS = 'arcade-podios-{{ $event->id }}';
+    const leerVistos = () => { try { return JSON.parse(localStorage.getItem(CLAVE_VISTOS) || '[]'); } catch (e) { return []; } };
+    const guardarVisto = clave => { try { localStorage.setItem(CLAVE_VISTOS, JSON.stringify([...leerVistos(), clave].slice(-50))); } catch (e) {} };
+    const enPantalla = new Set(leerVistos());
+    let podioActivo = false;
+
+    function tarjetaPodio(p) {
+        const filas = [1, 2, 3].filter(n => p.puestos[n] && p.puestos[n].length).map(n =>
+            `<div class="fila p${n}"><div class="pos">${n}</div><div class="nom">${p.puestos[n].map(esc).join(' · ')}</div><div class="marca">${n === 1 ? '🏆' : n === 2 ? '🥈' : '🥉'}</div></div>`).join('');
+        return `<div class="card fade podio-card" style="border-color:color-mix(in srgb,var(--gold) 70%,transparent)"><h2>🏆 ${esc(p.nombre)}</h2><div class="plat">Podio · ${esc(p.juego)}</div>${filas}</div>`;
+    }
+
+    function confeti(canvas, ms) {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const ctx = canvas.getContext('2d'), dpr = devicePixelRatio || 1;
+        canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; ctx.scale(dpr, dpr);
+        const css = getComputedStyle(document.documentElement);
+        const colores = ['--gold', '--neon', '--violet', '--lime', '--pink'].map(v => css.getPropertyValue(v).trim()).filter(Boolean);
+        const piezas = Array.from({ length: 220 }, () => ({
+            x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight, w: 6 + Math.random() * 8, h: 10 + Math.random() * 12,
+            vy: 2 + Math.random() * 3.5, vx: -1.5 + Math.random() * 3, giro: Math.random() * Math.PI, vg: -.2 + Math.random() * .4,
+            color: colores[Math.floor(Math.random() * colores.length)],
+        }));
+        const fin = performance.now() + ms;
+        (function cuadro(t) {
+            ctx.clearRect(0, 0, innerWidth, innerHeight);
+            for (const p of piezas) {
+                p.x += p.vx; p.y += p.vy; p.giro += p.vg;
+                if (p.y > innerHeight + 20 && t < fin - 2500) { p.y = -20; p.x = Math.random() * innerWidth; }
+                ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.giro); ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.giro))); ctx.restore();
+            }
+            if (t < fin) requestAnimationFrame(cuadro); else ctx.clearRect(0, 0, innerWidth, innerHeight);
+        })(performance.now());
+    }
+
+    function anunciarPodio(p) {
+        podioActivo = true;
+        const capa = document.getElementById('podio');
+        document.getElementById('podio-nombre').textContent = p.nombre;
+        document.getElementById('podio-juego').textContent = p.juego;
+        // Orden en pantalla: 2.º, 1.º, 3.º
+        document.getElementById('escalones').innerHTML = [2, 1, 3].map(n => `
+            <div class="escalon e${n}"><div class="quien">${(p.puestos[n] || []).map(x => `<b>${esc(x)}</b>`).join('') || '<b style="opacity:.4">—</b>'}</div><div class="bloque">${n}</div></div>`).join('');
+        capa.hidden = false;
+        confeti(document.getElementById('confeti'), DURACION_PODIO - 1000);
+        setTimeout(() => { capa.hidden = true; podioActivo = false; guardarVisto(p.clave); revisarPodios(); }, DURACION_PODIO);
+    }
+
+    function revisarPodios() {
+        if (podioActivo || !datos || !datos.podios) return;
+        const nuevo = datos.podios.find(p => !enPantalla.has(p.clave));
+        if (nuevo) { enPantalla.add(nuevo.clave); anunciarPodio(nuevo); }
+    }
+
     function pintar() {
         if (!datos) return;
+        revisarPodios();
         document.getElementById('participantes').textContent = datos.participantes;
         document.getElementById('partidas').textContent = datos.partidas;
         document.getElementById('hora').textContent = datos.hora;
 
-        const tarjetas = [...datos.torneos.map(tarjetaTorneo), ...datos.juegos.map(tarjetaJuego)];
+        const tarjetas = [...(datos.podios || []).slice().reverse().map(tarjetaPodio), ...datos.torneos.map(tarjetaTorneo), ...datos.juegos.map(tarjetaJuego)];
         const grid = document.getElementById('grid');
         if (!tarjetas.length) { grid.innerHTML = '<div class="card"><div class="vacio">El evento aún no tiene juegos.</div></div>'; return; }
 

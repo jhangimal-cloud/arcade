@@ -23,9 +23,9 @@ class Tournament extends Model
         self::GRUPOS      => 'Grupos y eliminatoria',
     ];
 
-    protected $fillable = ['event_id', 'game_id', 'name', 'type', 'formato', 'grupo_tamano', 'clasifican', 'status', 'finished_at'];
+    protected $fillable = ['event_id', 'game_id', 'name', 'type', 'formato', 'grupo_tamano', 'clasifican', 'status', 'finished_at', 'podio_at'];
 
-    protected $casts = ['finished_at' => 'datetime'];
+    protected $casts = ['finished_at' => 'datetime', 'podio_at' => 'datetime'];
 
     /** @var array<string,int>|null */
     private ?array $rondas = null;
@@ -112,6 +112,17 @@ class Tournament extends Model
     {
         return $this->matches()->with('participant1', 'participant2', 'winner')->get()
             ->each(fn (GameMatch $m) => $m->setRelation('tournament', $this));
+    }
+
+    /** Puesto => nombres (el tercero puede ser compartido), para el podio. */
+    public function podio(): array
+    {
+        $podio = [1 => [], 2 => [], 3 => []];
+        foreach ($this->entries()->with('participant')->whereBetween('final_position', [1, 3])->orderBy('final_position')->get() as $e) {
+            $podio[$e->final_position][] = $e->participant->name;
+        }
+
+        return $podio;
     }
 
     public function formatoLegible(): string

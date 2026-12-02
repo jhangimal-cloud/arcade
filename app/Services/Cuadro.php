@@ -401,7 +401,7 @@ class Cuadro
             TournamentEntry::where('tournament_id', $torneo->id)->where('participant_id', $participante)->update(['final_position' => $puesto]);
         }
 
-        $torneo->update(['status' => Tournament::FINALIZADO, 'finished_at' => now()]);
+        $torneo->update(['status' => Tournament::FINALIZADO, 'finished_at' => now(), 'podio_at' => now()]);
     }
 
     /** Cierra un torneo de puntos o tiempo fijando los puestos del ranking. */

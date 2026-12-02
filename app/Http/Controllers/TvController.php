@@ -71,8 +71,20 @@ class TvController extends Controller
                 ];
             })->values();
 
+        // Podios de torneos que terminaron (o se repitieron desde el panel) hace poco.
+        $podios = $event->tournaments()->where('status', Tournament::FINALIZADO)
+            ->where('podio_at', '>=', now()->subMinutes(config('arcade.podio_minutos')))
+            ->with('game')->orderBy('podio_at')->get()
+            ->map(fn (Tournament $t) => [
+                'clave'   => $t->id.'-'.$t->podio_at->timestamp,     // cambia al repetirlo: la TV lo vuelve a anunciar
+                'nombre'  => $t->name,
+                'juego'   => $t->game->name,
+                'puestos' => $t->podio(),
+            ])->values();
+
         return response()->json([
             'evento'        => $event->name,
+            'podios'        => $podios,
             'participantes' => $event->participants()->count(),
             'partidas'      => $event->scores()->count() + $event->matches()->where('status', 'jugado')->count(),
             'juegos'        => $juegos,

@@ -23,6 +23,8 @@ return new class extends Migration
             $table->unsignedTinyInteger('grupo_tamano')->nullable()->after('formato');
             $table->unsignedTinyInteger('clasifican')->nullable()->after('grupo_tamano');
             $table->dateTime('finished_at')->nullable()->after('status');
+            // Cuándo pedir el podio en la TV: al terminar, y cada vez que se repite desde el panel.
+            $table->dateTime('podio_at')->nullable()->after('finished_at');
         });
 
         Schema::table('tournament_entries', function (Blueprint $table) {
@@ -55,6 +57,6 @@ return new class extends Migration
             $table->dropColumn(['llave', 'grupo', 'loser_next_slot', 'slot1_cerrado', 'slot2_cerrado']);
         });
         Schema::table('tournament_entries', fn (Blueprint $table) => $table->dropColumn('grupo'));
-        Schema::table('tournaments', fn (Blueprint $table) => $table->dropColumn(['formato', 'grupo_tamano', 'clasifican', 'finished_at']));
+        Schema::table('tournaments', fn (Blueprint $table) => $table->dropColumn(['formato', 'grupo_tamano', 'clasifican', 'finished_at', 'podio_at']));
     }
 };

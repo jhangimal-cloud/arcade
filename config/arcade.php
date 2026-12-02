@@ -25,6 +25,8 @@ return [
 
     // Segundos entre refrescos de la pantalla de TV.
     'tv_segundos' => (int) env('ARCADE_TV_SEGUNDOS', 12),
+    // Minutos que el podio de un torneo recién terminado sigue en la rotación de la TV.
+    'podio_minutos' => (int) env('ARCADE_PODIO_MINUTOS', 20),
     // Segundos entre refrescos de la ficha del jugador en su celular.
     'ficha_segundos' => (int) env('ARCADE_FICHA_SEGUNDOS', 15),
 ];
