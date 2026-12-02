@@ -6,7 +6,7 @@
 <div class="cols">
     <div class="panel">
         <div class="ph">
-            <form method="GET" style="display:flex;gap:8px;width:100%"><input type="search" name="q" value="{{ $busqueda }}" placeholder="Nombre, código o celular" style="flex:1;border:1px solid var(--line-2);border-radius:10px;padding:8px 12px;font:inherit"><button class="btn sm">Buscar</button></form>
+            <form method="GET" style="display:flex;gap:8px;width:100%"><input type="search" name="q" value="{{ $busqueda }}" placeholder="Nombre, código o celular" style="flex:1;border:1px solid var(--line-2);border-radius:10px;padding:8px 12px;font:inherit;background:rgba(0,0,0,.35);color:var(--ink)"><button class="btn sm">Buscar</button></form>
         </div>
         <div class="tablewrap"><table>
             <thead><tr><th>Código</th><th>Nombre</th><th>Celular</th><th>Partidas</th><th>Registro</th><th></th></tr></thead>

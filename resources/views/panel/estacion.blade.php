@@ -2,11 +2,11 @@
 @section('title', $station->name)
 @push('estilos')
 <style>
-    .grande input{font-size:26px!important;padding:16px!important;font-weight:700;text-align:center;letter-spacing:.06em}
-    .sug{position:relative}.sug ul{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--line-2);border-radius:10px;list-style:none;z-index:4;box-shadow:0 20px 40px -20px rgba(0,0,0,.4);display:none;max-height:260px;overflow:auto}
-    .sug ul li{padding:10px 14px;cursor:pointer;font-size:15px;border-bottom:1px solid var(--line)}.sug ul li:hover{background:#f3f1ff}.sug ul li b{color:var(--brand);margin-right:8px;font-family:ui-monospace,monospace;letter-spacing:.08em}
+    .grande input{font-size:24px!important;padding:16px!important;font-family:var(--pixel)!important;text-align:center;letter-spacing:.1em;text-transform:uppercase}
+    .sug{position:relative}.sug ul{position:absolute;left:0;right:0;top:100%;background:var(--card-2);border:1px solid var(--line-2);border-radius:10px;list-style:none;z-index:4;box-shadow:0 20px 40px -20px rgba(0,0,0,.4);display:none;max-height:260px;overflow:auto}
+    .sug ul li{padding:10px 14px;cursor:pointer;font-size:15px;border-bottom:1px solid var(--line)}.sug ul li:hover{background:rgba(56,240,255,.12)}.sug ul li b{color:var(--gold);margin-right:8px;font-family:var(--pixel);font-size:11px;letter-spacing:.08em}
     .gan{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    .gan label{border:2px solid var(--line-2);border-radius:12px;padding:14px;text-align:center;font-weight:800;cursor:pointer;font-size:16px}
+    .gan label{border:2px solid var(--line-2);border-radius:12px;padding:14px;text-align:center;font-weight:800;cursor:pointer;font-size:16px;background:rgba(0,0,0,.25)}
     .gan input{display:none}.gan input:checked+span{color:var(--ok)}
     .gan label:has(input:checked){border-color:var(--ok);background:var(--ok-bg)}
     .cruce{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -19,7 +19,7 @@
     <div><h1>{{ $station->name }}</h1><div class="sub">{{ $juego->name }} · {{ $juego->platform }} · {{ $juego->tipoLegible() }} · {{ $station->event->name }}</div></div>
     <a class="btn ghost" href="{{ route('panel.eventos.show', $station->event) }}">← Evento</a>
 </div>
-@if($juego->description)<div class="flash" style="background:#f3f1ff;color:#3b2aa0;border-color:#dcd6ff">{{ $juego->description }}</div>@endif
+@if($juego->description)<div class="flash info">{{ $juego->description }}</div>@endif
 
 <div class="cols">
     <div>
@@ -78,7 +78,7 @@
         @endif
 
         <div class="panel">
-            <div class="ph">Últimas en esta estación</div>
+            <div class="ph">Recientes en esta estación</div>
             <div class="tablewrap"><table>
                 <tbody>
                 @forelse($ultimas as $u)
