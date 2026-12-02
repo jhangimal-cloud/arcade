@@ -10,4 +10,6 @@ return [
     'whatsapp' => env('ARCADE_WHATSAPP'),
     // Segundos entre refrescos de la pantalla de TV.
     'tv_segundos' => (int) env('ARCADE_TV_SEGUNDOS', 12),
+    // Segundos entre refrescos de la ficha del jugador en su celular.
+    'ficha_segundos' => (int) env('ARCADE_FICHA_SEGUNDOS', 15),
 ];

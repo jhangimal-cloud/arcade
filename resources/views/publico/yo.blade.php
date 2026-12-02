@@ -8,53 +8,81 @@
     <div class="code">{{ $yo->code }}</div>
     <p>Dicta este código al operador antes de cada partida.</p>
     <div style="margin:14px auto 0;width:150px;height:150px;background:#fff;padding:8px;border-radius:14px">{!! \App\Support\Qr::svg($yo->code, 134) !!}</div>
-    <div class="stat">
-        <div><b>{{ $juegos->sum(fn ($j) => $j->fila?->partidas ?? 0) }}</b><span>partidas</span></div>
-        <div><b>{{ $juegos->filter(fn ($j) => $j->fila && $j->fila->posicion === 1)->count() }}</b><span>primeros puestos</span></div>
-        <div><b>{{ $torneos->count() }}</b><span>torneos</span></div>
-    </div>
 </div>
 
 @if($estacion && $estacion->event_id === $evento->id)
     <div class="flash">Estás en <b>{{ $estacion->name }}</b> · {{ $estacion->game->name }}. ¡Buena suerte!</div>
 @endif
 
-@forelse($juegos as $j)
-    <div class="card">
-        <div class="game-head"><h2 style="margin:0">{{ $j->juego->name }}</h2><span class="plat">{{ $j->juego->platform }}</span></div>
-        @if($j->fila)
-            <div class="stat" style="margin-top:8px">
-                <div><b style="color:var(--gold)">#{{ $j->fila->posicion }}</b><span>de {{ $j->total }}</span></div>
-                <div><b style="color:var(--neon);font-size:16px">{{ $j->juego->esDuelo() ? $j->fila->victorias.'V · '.$j->fila->derrotas.'D' : $j->juego->formatear($j->fila->valor) }}</b><span>{{ $j->juego->esDuelo() ? 'duelos' : 'tu mejor marca' }}</span></div>
-                <div><b>{{ $j->fila->partidas }}</b><span>partidas</span></div>
-            </div>
-            @if($j->lider && $j->lider->participant->id !== $yo->id)
-                <p style="font-size:12.5px;margin-top:10px">Líder: <b style="color:var(--text)">{{ $j->lider->participant->name }}</b> con {{ $j->juego->esDuelo() ? $j->lider->victorias.' victorias' : $j->juego->formatear($j->lider->valor) }}.</p>
-            @elseif($j->lider)
-                <p style="font-size:12.5px;margin-top:10px;color:var(--gold)">¡Vas primero! Defiende el puesto.</p>
-            @endif
-        @else
-            <p>Todavía no jugaste este juego. {{ $j->total > 0 ? "Ya hay {$j->total} en el ranking." : 'Sé el primero en el ranking.' }}</p>
-        @endif
-        <a class="btn ghost sm" style="margin-top:12px" href="{{ route('ranking.juego', [$evento, $j->juego]) }}">Ver ranking completo</a>
-    </div>
-@empty
-    <div class="card"><p>El evento todavía no tiene juegos cargados.</p></div>
-@endforelse
+<div class="vivo" aria-live="polite"><span class="punto"></span><span id="vivo-texto">Se actualiza solo mientras juegas</span></div>
+<div id="en-vivo" data-url="{{ route('yo.en-vivo') }}" data-segundos="{{ max(5, config('arcade.ficha_segundos')) }}">
+    @include('publico.partials.ficha-datos')
+</div>
+<div id="aviso" class="aviso" role="status" hidden></div>
 
-@if($torneos->isNotEmpty())
-    <div class="card">
-        <h2>Mis torneos</h2>
-        <ul class="list">
-            @foreach($torneos as $e)
-                <li class="row">
-                    <div class="who"><b>{{ $e->tournament->name }}</b><span>{{ $e->tournament->game->name }} · {{ $e->tournament->estadoLegible() }}</span></div>
-                    <div class="mark">{{ $e->final_position ? '#'.$e->final_position : '' }}</div>
-                    <a class="btn ghost sm" href="{{ route('torneo.ver', [$evento, $e->tournament]) }}">Ver</a>
-                </li>
-            @endforeach
-        </ul>
-    </div>
-@endif
 <a class="btn ghost" href="{{ route('ranking.evento', $evento) }}">Rankings del evento</a>
+<style>
+    .vivo{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:var(--muted);margin:0 0 12px}
+    .punto{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 10px var(--lime)}
+    .vivo.pausa .punto{background:var(--muted);box-shadow:none}
+    .card.sube{animation:sube 2.4s ease-out}
+    .card.baja{animation:baja 2.4s ease-out}
+    @keyframes sube{0%{box-shadow:0 0 0 2px var(--lime),0 0 40px -6px var(--lime)}100%{box-shadow:0 20px 50px -30px rgba(0,0,0,.9)}}
+    @keyframes baja{0%{box-shadow:0 0 0 2px var(--pink),0 0 40px -6px var(--pink)}100%{box-shadow:0 20px 50px -30px rgba(0,0,0,.9)}}
+    .aviso{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));width:min(480px,calc(100% - 32px));background:var(--bg-2);border:1px solid var(--line);border-radius:14px;padding:13px 16px;font-weight:700;font-size:14.5px;box-shadow:0 20px 40px -16px #000;z-index:20;text-align:center}
+    .aviso.sube{border-color:rgba(182,255,63,.55);color:var(--lime)}
+    .aviso.baja{border-color:rgba(255,63,164,.55);color:#ffb3d9}
+    @media(prefers-reduced-motion:reduce){.card.sube,.card.baja{animation:none}.punto{box-shadow:none}}
+</style>
+<script>
+// Ficha en vivo: vuelve a pedir puestos y marcas cada pocos segundos y los
+// cambia en el sitio. Solo con la pantalla visible, para no gastar batería ni
+// datos; si se cae la señal, se queda con lo último que tenía.
+(function () {
+    const caja = document.getElementById('en-vivo');
+    if (!caja) return;
+    const url = caja.dataset.url, cada = Number(caja.dataset.segundos) * 1000;
+    const estado = document.querySelector('.vivo'), texto = document.getElementById('vivo-texto'), aviso = document.getElementById('aviso');
+    let timer = null, ocupado = false, avisoTimer = null;
+
+    const puestos = raiz => Object.fromEntries([...raiz.querySelectorAll('[data-juego]')].map(el => [el.dataset.juego, { pos: Number(el.dataset.pos) || null, nombre: el.dataset.nombre }]));
+
+    function avisar(msg, tipo) {
+        aviso.textContent = msg; aviso.className = 'aviso ' + tipo; aviso.hidden = false;
+        clearTimeout(avisoTimer); avisoTimer = setTimeout(() => aviso.hidden = true, 5000);
+    }
+
+    async function refrescar() {
+        if (ocupado || document.hidden) return;
+        ocupado = true;
+        try {
+            const r = await fetch(url, { cache: 'no-store', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (r.status === 401) { location.href = @json(route('recuperar')); return; }
+            if (!r.ok) throw new Error(r.status);
+            const html = await r.text();
+            const antes = puestos(caja);
+            const nuevo = document.createElement('div'); nuevo.innerHTML = html;
+            const despues = puestos(nuevo);
+            caja.replaceChildren(...nuevo.childNodes);
+
+            const mensajes = [];
+            for (const [id, d] of Object.entries(despues)) {
+                const a = antes[id]?.pos, b = d.pos, el = caja.querySelector(`[data-juego="${id}"]`);
+                if (!b || a === b) continue;
+                const sube = !a || b < a;
+                el?.classList.add(sube ? 'sube' : 'baja');
+                mensajes.push([sube ? (a ? `¡Subiste al #${b} en ${d.nombre}!` : `¡Ya estás en el ranking de ${d.nombre}: #${b}!`) : `Te pasaron en ${d.nombre}: ahora vas #${b}`, sube ? 'sube' : 'baja']);
+            }
+            if (mensajes.length) avisar(...mensajes[0]);
+            estado.classList.remove('pausa'); texto.textContent = 'Se actualiza solo mientras juegas';
+        } catch (e) {
+            estado.classList.add('pausa'); texto.textContent = 'Sin conexión: mostrando lo último';
+        } finally { ocupado = false; }
+    }
+
+    function arrancar() { clearInterval(timer); timer = setInterval(refrescar, cada); }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { refrescar(); arrancar(); } });
+    arrancar();
+})();
+</script>
 @endsection

@@ -22,22 +22,44 @@ class ParticipanteController extends Controller
         $evento = $yo->event;
         $estacion = session('estacion') ? Station::find(session('estacion')) : null;
 
+        return view('publico.yo', ['yo' => $yo, 'evento' => $evento, 'estacion' => $estacion] + $this->datos($yo, $ranking));
+    }
+
+    /**
+     * Solo la parte que cambia mientras se juega: puestos, marcas, líderes y
+     * torneos. La ficha la pide cada pocos segundos y la cambia en el sitio,
+     * sin recargar ni perder el código y el QR de arriba.
+     */
+    public function enVivo(Request $request, Ranking $ranking)
+    {
+        $yo = Jugador::actual($request);
+
+        abort_unless($yo, 401);
+
+        return response()
+            ->view('publico.partials.ficha-datos', ['yo' => $yo, 'evento' => $yo->event] + $this->datos($yo, $ranking))
+            ->header('Cache-Control', 'no-store');
+    }
+
+    private function datos(Participant $yo, Ranking $ranking): array
+    {
+        $evento = $yo->event;
+
         $juegos = $evento->juegos()->map(function ($juego) use ($yo, $evento, $ranking) {
             $tabla = $ranking->porJuego($evento, $juego);
-            $fila = $tabla->firstWhere('participant.id', $yo->id);
 
             return (object) [
-                'juego'      => $juego,
-                'fila'       => $fila,
-                'total'      => $tabla->count(),
-                'lider'      => $tabla->first(),
+                'juego' => $juego,
+                'fila'  => $tabla->firstWhere('participant.id', $yo->id),
+                'total' => $tabla->count(),
+                'lider' => $tabla->first(),
             ];
         });
 
         $torneos = $yo->entries()->with('tournament.game')->get()
             ->sortByDesc('tournament.created_at')->values();
 
-        return view('publico.yo', compact('yo', 'evento', 'juegos', 'torneos', 'estacion'));
+        return ['juegos' => $juegos, 'torneos' => $torneos];
     }
 
     public function recuperarForm(Request $request)
