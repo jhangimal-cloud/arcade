@@ -26,22 +26,31 @@ class TournamentController extends Controller
     public function store(Request $request, Event $event)
     {
         $datos = $request->validate([
-            'name'    => ['required', 'string', 'max:160'],
-            'game_id' => ['required', 'exists:games,id'],
-        ], [], ['name' => 'nombre', 'game_id' => 'juego']);
+            'name'         => ['required', 'string', 'max:160'],
+            'game_id'      => ['required', 'exists:games,id'],
+            'formato'      => ['nullable', 'in:'.implode(',', array_keys(Tournament::FORMATOS))],
+            'grupo_tamano' => ['nullable', 'integer', 'between:3,8'],
+            'clasifican'   => ['nullable', 'integer', 'between:1,2'],
+        ], [], ['name' => 'nombre', 'game_id' => 'juego', 'grupo_tamano' => 'jugadores por grupo', 'clasifican' => 'clasificados por grupo']);
 
         $juego = Game::findOrFail($datos['game_id']);
 
+        // El formato solo aplica a los duelos; en puntos o tiempo gana la mejor marca.
+        $formato = $juego->esDuelo() ? ($datos['formato'] ?? Tournament::ELIMINACION) : Tournament::ELIMINACION;
+
         $torneo = $event->tournaments()->create([
-            'name'    => $datos['name'],
-            'game_id' => $juego->id,
-            'type'    => $juego->scoring_type,
+            'name'         => $datos['name'],
+            'game_id'      => $juego->id,
+            'type'         => $juego->scoring_type,
+            'formato'      => $formato,
+            'grupo_tamano' => $formato === Tournament::GRUPOS ? ($datos['grupo_tamano'] ?? 4) : null,
+            'clasifican'   => $formato === Tournament::GRUPOS ? ($datos['clasifican'] ?? 2) : null,
         ]);
 
         return redirect()->route('panel.torneos.show', $torneo)->with('status', 'Torneo creado. Inscribe a los jugadores y luego inícialo.');
     }
 
-    public function show(Tournament $tournament, Ranking $ranking)
+    public function show(Tournament $tournament, Ranking $ranking, Cuadro $cuadro)
     {
         $tournament->load('event', 'game', 'entries.participant');
         $inscritos = $tournament->entries->pluck('participant_id');
@@ -50,13 +59,12 @@ class TournamentController extends Controller
             ? $tournament->event->participants()->whereNotIn('id', $inscritos)->orderBy('name')->get()
             : collect();
 
-        $rondas = $tournament->esDuelo()
-            ? $tournament->matches()->with('participant1', 'participant2', 'winner')->get()->groupBy('round')
-            : collect();
+        $cruces = $tournament->esDuelo() ? $tournament->crucesParaCuadro() : collect();
+        $tablas = $tournament->formato === Tournament::GRUPOS && ! $tournament->enInscripcion() ? $cuadro->tablaDeGrupos($tournament) : collect();
 
         $tabla = $tournament->esDuelo() ? collect() : $ranking->porJuego($tournament->event, $tournament->game, $tournament);
 
-        return view('panel.torneos.show', ['torneo' => $tournament, 'candidatos' => $candidatos, 'rondas' => $rondas, 'tabla' => $tabla]);
+        return view('panel.torneos.show', ['torneo' => $tournament, 'candidatos' => $candidatos, 'cruces' => $cruces, 'tablas' => $tablas, 'tabla' => $tabla]);
     }
 
     public function inscribir(Request $request, Tournament $tournament)

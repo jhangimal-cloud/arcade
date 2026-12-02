@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
+use App\Models\GameMatch;
 use App\Models\Tournament;
+use App\Services\Cuadro;
 use App\Services\Ranking;
 
 /**
@@ -18,7 +20,7 @@ class TvController extends Controller
         return view('publico.tv', compact('event'));
     }
 
-    public function datos(Event $event, Ranking $ranking)
+    public function datos(Event $event, Ranking $ranking, Cuadro $cuadro)
     {
         $juegos = $event->juegos()->map(fn ($juego) => [
             'nombre'    => $juego->name,
@@ -33,22 +35,28 @@ class TvController extends Controller
         ])->values();
 
         $torneos = $event->tournaments()->where('status', Tournament::EN_CURSO)->with('game')->get()
-            ->map(function (Tournament $t) use ($ranking) {
+            ->map(function (Tournament $t) use ($ranking, $cuadro) {
                 if ($t->esDuelo()) {
-                    $total = $t->totalRondas();
-                    $cruces = $t->matches()->with('participant1', 'participant2', 'winner')->get()
-                        // Cruces reales: con los dos sentados, o pendientes de rival. Los descansos ya resueltos no interesan.
-                        ->filter(fn ($m) => ! ($m->jugado() && (! $m->participant1_id || ! $m->participant2_id)))
-                        ->filter(fn ($m) => $m->participant1_id || $m->participant2_id)
-                        ->sortByDesc('round')->take(8)->sortBy([['round', 'asc'], ['position', 'asc']])->values()
-                        ->map(fn ($m) => [
-                            'ronda'   => Tournament::nombreRonda($m->round, $total),
-                            'p1'      => $m->participant1?->name ?? '—',
-                            'p2'      => $m->participant2?->name ?? '—',
-                            'ganador' => $m->winner?->name,
-                        ]);
+                    $todos = $t->crucesParaCuadro()->reject(fn ($m) => $m->vacio() || $m->descanso());
 
-                    return ['nombre' => $t->name, 'juego' => $t->game->name, 'tipo' => 'duelo', 'cruces' => $cruces];
+                    // Primero lo que toca jugar ahora; después lo último que se jugó.
+                    $porJugar = $todos->filter->listo()->sortBy([['round', 'asc'], ['position', 'asc']]);
+                    $jugados = $todos->filter->jugado()->sortByDesc('updated_at');
+                    $cruces = $porJugar->concat($jugados)->take(8)->values()->map(fn ($m) => [
+                        'ronda'   => $m->etiqueta(),
+                        'p1'      => $m->participant1?->name ?? '—',
+                        'p2'      => $m->participant2?->name ?? '—',
+                        'ganador' => $m->winner?->name,
+                    ]);
+
+                    $grupos = $t->formato === Tournament::GRUPOS && ! $todos->contains(fn ($m) => $m->llave !== GameMatch::GRUPO)
+                        ? $cuadro->tablaDeGrupos($t)->map(fn ($filas, $g) => [
+                            'grupo' => 'Grupo '.chr(64 + $g),
+                            'filas' => $filas->map(fn ($f) => ['posicion' => $f->posicion, 'nombre' => $f->participant->name, 'marca' => "{$f->ganados}V · {$f->perdidos}D"])->values(),
+                        ])->values()
+                        : [];
+
+                    return ['nombre' => $t->name, 'juego' => $t->game->name, 'tipo' => 'duelo', 'formato' => $t->formatoLegible(), 'cruces' => $cruces, 'grupos' => $grupos];
                 }
 
                 return [

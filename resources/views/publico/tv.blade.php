@@ -67,13 +67,15 @@
 
     function tarjetaTorneo(t) {
         let cuerpo;
-        if (t.tipo === 'duelo') {
+        if (t.tipo === 'duelo' && t.grupos && t.grupos.length) {
+            cuerpo = t.grupos.map(g => `<div class="cruce"><div style="width:100%"><div class="r">${esc(g.grupo)}</div>${g.filas.map(f => `<div style="display:flex;justify-content:space-between;gap:10px"><span>${f.posicion}. ${esc(f.nombre)}</span><span class="marca" style="font-size:17px">${esc(f.marca)}</span></div>`).join('')}</div></div>`).join('');
+        } else if (t.tipo === 'duelo') {
             cuerpo = t.cruces.map(c => `<div class="cruce"><div><div class="r">${esc(c.ronda)}</div>
                 <span class="${c.ganador === c.p1 ? 'gana' : ''}">${esc(c.p1)}</span> <span style="color:var(--muted)">vs</span> <span class="${c.ganador === c.p2 ? 'gana' : ''}">${esc(c.p2)}</span></div></div>`).join('') || '<div class="vacio">Cuadro en preparación</div>';
         } else {
             cuerpo = t.filas.map(f => `<div class="fila p${f.posicion}"><div class="pos">${f.posicion}</div><div class="nom">${esc(f.nombre)}</div><div class="marca">${esc(f.marca)}</div></div>`).join('') || '<div class="vacio">Aún sin marcas</div>';
         }
-        return `<div class="card fade" style="border-color:color-mix(in srgb,var(--gold) 45%,transparent)"><h2>🏆 ${esc(t.nombre)}</h2><div class="plat">Torneo · ${esc(t.juego)}</div>${cuerpo}</div>`;
+        return `<div class="card fade" style="border-color:color-mix(in srgb,var(--gold) 45%,transparent)"><h2>🏆 ${esc(t.nombre)}</h2><div class="plat">Torneo · ${esc(t.juego)}${t.formato ? ' · ' + esc(t.formato) : ''}</div>${cuerpo}</div>`;
     }
 
     function pintar() {

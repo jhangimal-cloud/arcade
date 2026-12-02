@@ -13,10 +13,20 @@ class GameMatch extends Model
 {
     protected $table = 'matches';
 
+    public const GANADORES = 'W';
+    public const PERDEDORES = 'L';
+    public const GRAN_FINAL = 'F';
+    public const GRUPO = 'G';
+
     protected $fillable = [
-        'event_id', 'game_id', 'station_id', 'tournament_id', 'round', 'position',
-        'participant1_id', 'participant2_id', 'winner_id', 'next_match_id', 'next_slot', 'status', 'recorded_by',
+        'event_id', 'game_id', 'station_id', 'tournament_id', 'llave', 'grupo', 'round', 'position',
+        'participant1_id', 'participant2_id', 'slot1_cerrado', 'slot2_cerrado', 'winner_id',
+        'next_match_id', 'next_slot', 'loser_next_match_id', 'loser_next_slot', 'status', 'recorded_by',
     ];
+
+    protected $casts = ['slot1_cerrado' => 'boolean', 'slot2_cerrado' => 'boolean'];
+
+    protected $attributes = ['llave' => self::GANADORES, 'status' => 'pendiente', 'slot1_cerrado' => false, 'slot2_cerrado' => false];
 
     public function participant1(): BelongsTo
     {
@@ -51,6 +61,42 @@ class GameMatch extends Model
     public function next(): BelongsTo
     {
         return $this->belongsTo(GameMatch::class, 'next_match_id');
+    }
+
+    public function loserNext(): BelongsTo
+    {
+        return $this->belongsTo(GameMatch::class, 'loser_next_match_id');
+    }
+
+    /** Un hueco que se resolvió sin nadie: no se enseña en ninguna parte. Uno pendiente sin jugadores todavía sí: es "por definir". */
+    public function vacio(): bool
+    {
+        return $this->jugado() && ! $this->participant1_id && ! $this->participant2_id;
+    }
+
+    /** Descanso: uno pasó solo porque del otro lado no vino nadie. */
+    public function descanso(): bool
+    {
+        return $this->jugado() && (! $this->participant1_id || ! $this->participant2_id);
+    }
+
+    /** Cómo se llama este cruce en pantalla: «Semifinales», «Perdedores · Ronda 2», «Grupo A · Jornada 1». */
+    public function etiqueta(): string
+    {
+        $torneo = $this->tournament;
+
+        if (! $torneo) {
+            return 'Duelo';
+        }
+
+        return match ($this->llave) {
+            self::GRUPO      => 'Grupo '.chr(64 + (int) $this->grupo).' · Jornada '.$this->round,
+            self::GRAN_FINAL => 'Gran final',
+            self::PERDEDORES => $this->round === $torneo->rondasDe(self::PERDEDORES) ? 'Final de perdedores' : 'Perdedores · Ronda '.$this->round,
+            default          => $torneo->formato === Tournament::DOBLE
+                ? ($this->round === $torneo->rondasDe(self::GANADORES) ? 'Final de ganadores' : 'Ganadores · '.Tournament::nombreRonda($this->round, $torneo->rondasDe(self::GANADORES)))
+                : Tournament::nombreRonda($this->round, $torneo->rondasDe(self::GANADORES)),
+        };
     }
 
     public function jugado(): bool

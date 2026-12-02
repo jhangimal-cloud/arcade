@@ -50,7 +50,7 @@
                             <form method="POST" action="{{ route('panel.estacion.duelo', $station) }}" class="cruce">
                                 @csrf
                                 <input type="hidden" name="match_id" value="{{ $m->id }}"><input type="hidden" name="code1" value="{{ $m->participant1->code }}"><input type="hidden" name="code2" value="{{ $m->participant2->code }}">
-                                <div class="vs"><span class="pill">{{ \App\Models\Tournament::nombreRonda($m->round, $m->tournament->totalRondas()) }}</span><br><b>{{ $m->participant1->name }}</b> vs <b>{{ $m->participant2->name }}</b></div>
+                                <div class="vs"><span class="pill">{{ $m->etiqueta() }}</span><br><b>{{ $m->participant1->name }}</b> vs <b>{{ $m->participant2->name }}</b></div>
                                 <button class="btn ghost sm" name="ganador" value="1">Ganó {{ $m->participant1->primerNombre() }}</button>
                                 <button class="btn ghost sm" name="ganador" value="2">Ganó {{ $m->participant2->primerNombre() }}</button>
                             </form>

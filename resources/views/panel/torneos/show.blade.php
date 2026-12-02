@@ -1,22 +1,8 @@
 @extends('layouts.panel')
 @section('title', $torneo->name)
-@push('estilos')
-<style>
-    .cuadro{display:flex;gap:16px;overflow-x:auto;padding:4px 0 10px}
-    .ronda{min-width:220px;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
-    .ronda-t{font-family:var(--pixel);font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
-    .cruce{border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:rgba(0,0,0,.3)}
-    .cruce.listo{border-color:var(--neon);box-shadow:0 0 0 3px color-mix(in srgb,var(--neon) 15%,transparent)}
-    .lado{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;font-size:14px;border-bottom:1px solid var(--line)}
-    .lado:last-child{border-bottom:none}
-    .lado.gana{color:var(--lime);font-weight:800;background:var(--ok-bg)}.lado.pierde{color:var(--ink-3);text-decoration:line-through}
-    .lado form button{border:1px solid var(--line-2);background:rgba(255,255,255,.08);color:var(--ink);border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-    .lado .nom{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-</style>
-@endpush
 @section('content')
 <div class="head">
-    <div><h1>{{ $torneo->name }}</h1><div class="sub">{{ $torneo->game->name }} · {{ $torneo->game->tipoLegible() }} · <span class="pill {{ $torneo->enCurso() ? 'ok' : ($torneo->enInscripcion() ? 'warn' : '') }}">{{ $torneo->estadoLegible() }}</span></div></div>
+    <div><h1>{{ $torneo->name }}</h1><div class="sub">{{ $torneo->game->name }} · {{ $torneo->formatoLegible() }} · <span class="pill {{ $torneo->enCurso() ? 'ok' : ($torneo->enInscripcion() ? 'warn' : '') }}">{{ $torneo->estadoLegible() }}</span></div></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a class="btn ghost" href="{{ route('panel.eventos.show', $torneo->event) }}">← Evento</a>
         <a class="btn ghost" href="{{ route('torneo.ver', [$torneo->event, $torneo]) }}" target="_blank">Vista pública</a>
@@ -31,7 +17,7 @@
 </div>
 
 @if($torneo->esDuelo() && ! $torneo->enInscripcion())
-    <div class="panel"><div class="ph">Cuadro</div><div class="pb">@include('partials.cuadro', ['rondas' => $rondas, 'editable' => $torneo->enCurso()])</div></div>
+    <div class="panel"><div class="ph">Cuadro</div><div class="pb">@include('partials.cuadro', ['torneo' => $torneo, 'cruces' => $cruces, 'tablas' => $tablas, 'editable' => $torneo->enCurso()])</div></div>
 @endif
 
 <div class="cols">

@@ -1,28 +1,17 @@
 @extends('layouts.publico')
 @section('title', $tournament->name)
 @section('content')
-<style>
-    .cuadro{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch}
-    .ronda{min-width:200px;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
-    .ronda-t{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:4px}
-    .cruce{background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-    .cruce.listo{border-color:color-mix(in srgb,var(--neon) 50%,transparent)}
-    .lado{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;font-size:14px;border-bottom:1px solid var(--line)}
-    .lado:last-child{border-bottom:none}
-    .lado.gana{color:var(--lime);font-weight:800}.lado.pierde{color:var(--muted);text-decoration:line-through}
-    .lado .nom{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-</style>
 <div class="card">
     <span class="pill">{{ $event->name }}</span>
     <h1 style="margin-top:12px">{{ $tournament->name }}</h1>
-    <p>{{ $tournament->game->name }} · {{ $tournament->estadoLegible() }} · {{ $tournament->entries->count() }} inscritos</p>
+    <p>{{ $tournament->game->name }} · {{ $tournament->formatoLegible() }} · {{ $tournament->estadoLegible() }} · {{ $tournament->entries->count() }} inscritos</p>
 </div>
 @if($tournament->esDuelo())
     <div class="card">
-        @if($rondas->isEmpty())
+        @if($cruces->isEmpty())
             <p>El cuadro se genera cuando el operador inicie el torneo.</p>
         @else
-            @include('partials.cuadro', ['rondas' => $rondas, 'editable' => false])
+            <div style="--ink:var(--text);--ink-3:var(--muted)">@include('partials.cuadro', ['torneo' => $tournament, 'cruces' => $cruces, 'tablas' => $tablas, 'editable' => false])</div>
         @endif
     </div>
 @else

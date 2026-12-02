@@ -16,8 +16,14 @@ en `.env` (no es un producto Invenza; el dominio `arcade.invenza.app` es solo ho
   las consolas no reportan nada.
 - **Tres tipos de juego** (`games.scoring_type`): `high_score` (mayor gana), `low_time`
   (menor gana; `value` en milisegundos), `versus` (duelos; se guardan en `matches`).
-- **Torneos**: duelo → cuadro de eliminación simple con descansos (`App\Services\Cuadro`);
-  puntos/tiempo → mejor marca anotada con `tournament_id`, y "finalizar" fija puestos.
+- **Torneos**: duelo → tres formatos en `App\Services\Cuadro` (`tournaments.formato`):
+  eliminación simple, doble eliminación (llaves W/L y gran final F a un partido, sin revancha) y
+  grupos (llave G, todos contra todos) con eliminatoria automática al cerrar el último cruce de
+  grupos. Un solo motor: cada cruce enlaza ganador (`next_match_id`) y, en doble, perdedor
+  (`loser_next_match_id`); las casillas se cierran (`slotN_cerrado`) al resolverse su origen y un
+  cruce con menos de dos jugadores se resuelve solo (descansos). Puntos/tiempo → mejor marca
+  anotada con `tournament_id`, y "finalizar" fija puestos. `tests/Feature/FormatosDeTorneoTest`
+  juega torneos completos al azar de 2 a 12 jugadores.
 - **TV** (`/e/{slug}/tv`): pantalla grande que refresca por JSON y rota tarjetas.
 
 ## Convenciones
@@ -28,4 +34,6 @@ en `.env` (no es un producto Invenza; el dominio `arcade.invenza.app` es solo ho
 - Pruebas contra `arcade_test` (MariaDB): `./vendor/bin/phpunit`. `tests/TestCase.php` aborta si
   la base no contiene "test".
 - Ranking y empates: `App\Services\Ranking`. Empate comparte puesto (1, 1, 3).
+- Colores: `partials/tema` desde `config('arcade.colores')`; en `.env` SIEMPRE entre comillas
+  (sin ellas el `#` se lee como comentario).
 - DEV se despliega solo desde `main`; producción no existe todavía.

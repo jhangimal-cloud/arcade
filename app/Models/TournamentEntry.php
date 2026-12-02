@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TournamentEntry extends Model
 {
-    protected $fillable = ['tournament_id', 'participant_id', 'seed', 'final_position'];
+    protected $fillable = ['tournament_id', 'participant_id', 'seed', 'grupo', 'final_position'];
 
     public function tournament(): BelongsTo
     {

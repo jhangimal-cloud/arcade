@@ -12,10 +12,26 @@ class Tournament extends Model
     public const EN_CURSO    = 'en_curso';
     public const FINALIZADO  = 'finalizado';
 
-    protected $fillable = ['event_id', 'game_id', 'name', 'type', 'status'];
+    public const ELIMINACION = 'eliminacion';
+    public const DOBLE = 'doble';
+    public const GRUPOS = 'grupos';
+
+    /** Formatos para torneos de duelo. Los de puntos o tiempo se clasifican por mejor marca. */
+    public const FORMATOS = [
+        self::ELIMINACION => 'Eliminación simple',
+        self::DOBLE       => 'Doble eliminación',
+        self::GRUPOS      => 'Grupos y eliminatoria',
+    ];
+
+    protected $fillable = ['event_id', 'game_id', 'name', 'type', 'formato', 'grupo_tamano', 'clasifican', 'status', 'finished_at'];
+
+    protected $casts = ['finished_at' => 'datetime'];
+
+    /** @var array<string,int>|null */
+    private ?array $rondas = null;
 
     /** El mismo valor por defecto que la base, para que una instancia recién creada ya sepa en qué estado está. */
-    protected $attributes = ['status' => self::INSCRIPCION];
+    protected $attributes = ['status' => self::INSCRIPCION, 'formato' => self::ELIMINACION];
 
     public function event(): BelongsTo
     {
@@ -73,7 +89,42 @@ class Tournament extends Model
 
     public function totalRondas(): int
     {
-        return (int) $this->matches()->max('round');
+        return $this->rondasDe(GameMatch::GANADORES);
+    }
+
+    /** Rondas de cada llave del cuadro, calculadas una vez por petición. */
+    public function rondasDe(string $llave): int
+    {
+        $this->rondas ??= GameMatch::where('tournament_id', $this->id)
+            ->selectRaw('llave, MAX(round) as rondas')->groupBy('llave')
+            ->pluck('rondas', 'llave')->map(fn ($r) => (int) $r)->all();
+
+        return $this->rondas[$llave] ?? 0;
+    }
+
+    public function olvidarRondas(): void
+    {
+        $this->rondas = null;
+    }
+
+    /** Todos los cruces con sus jugadores y el propio torneo ya colgado, para pintar el cuadro sin consultas de más. */
+    public function crucesParaCuadro()
+    {
+        return $this->matches()->with('participant1', 'participant2', 'winner')->get()
+            ->each(fn (GameMatch $m) => $m->setRelation('tournament', $this));
+    }
+
+    public function formatoLegible(): string
+    {
+        if (! $this->esDuelo()) {
+            return 'Mejor marca';
+        }
+
+        $texto = self::FORMATOS[$this->formato] ?? $this->formato;
+
+        return $this->formato === self::GRUPOS
+            ? "$texto · grupos de {$this->grupo_tamano}, pasan {$this->clasifican}"
+            : $texto;
     }
 
     public static function nombreRonda(int $ronda, int $total): string

@@ -38,7 +38,7 @@ class EstacionController extends Controller
             ->get();
 
         $cruces = $juego->esDuelo()
-            ? GameMatch::with('participant1', 'participant2')
+            ? GameMatch::with('participant1', 'participant2', 'tournament')
                 ->whereIn('tournament_id', $torneos->pluck('id'))
                 ->where('status', 'pendiente')
                 ->whereNotNull('participant1_id')->whereNotNull('participant2_id')
