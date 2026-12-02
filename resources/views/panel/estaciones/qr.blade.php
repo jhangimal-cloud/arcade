@@ -6,10 +6,12 @@
     <style>
         body{font-family:"Inter",system-ui,sans-serif;margin:0;color:#111}
         .hoja{page-break-after:always;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;box-sizing:border-box}
+        .logo{width:150px;height:150px;border-radius:50%;margin-bottom:10px}
         .marca{font-size:20px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#5b3df5}
-        h1{font-size:46px;margin:14px 0 4px;font-weight:900;letter-spacing:-.02em}
+        h1{font-size:42px;margin:8px 0 4px;font-weight:900;letter-spacing:-.02em}
         .juego{font-size:26px;font-weight:700;color:#444;margin-bottom:28px}
         .qr{border:6px solid #111;border-radius:28px;padding:18px;display:inline-block}
+        .qr svg{width:320px;height:320px}
         .paso{font-size:24px;font-weight:700;margin-top:28px}
         .paso small{display:block;font-size:17px;font-weight:500;color:#555;margin-top:6px}
         .url{font-size:13px;color:#888;margin-top:22px;word-break:break-all}
@@ -21,6 +23,7 @@
 <button class="btn" onclick="window.print()">Imprimir</button>
 @forelse($evento->stations as $s)
     <div class="hoja">
+        @if(config('arcade.logo'))<img class="logo" src="{{ asset(config('arcade.logo')) }}" alt="">@endif
         <div class="marca">{{ config('arcade.marca') }}</div>
         <h1>{{ $s->name }}</h1>
         <div class="juego">{{ $s->game->name }}@if($s->game->platform) · {{ $s->game->platform }}@endif</div>
