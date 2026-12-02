@@ -4,13 +4,13 @@
 <style>
     .cuadro{display:flex;gap:16px;overflow-x:auto;padding:4px 0 10px}
     .ronda{min-width:220px;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
-    .ronda-t{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
-    .cruce{border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:#fff}
-    .cruce.listo{border-color:var(--brand);box-shadow:0 0 0 3px rgba(91,61,245,.12)}
+    .ronda-t{font-family:var(--pixel);font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+    .cruce{border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:rgba(0,0,0,.3)}
+    .cruce.listo{border-color:var(--neon);box-shadow:0 0 0 3px rgba(56,240,255,.15)}
     .lado{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;font-size:14px;border-bottom:1px solid var(--line)}
     .lado:last-child{border-bottom:none}
-    .lado.gana{color:var(--ok);font-weight:800;background:var(--ok-bg)}.lado.pierde{color:var(--ink-3);text-decoration:line-through}
-    .lado form button{border:1px solid var(--line-2);background:#fff;border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+    .lado.gana{color:var(--lime);font-weight:800;background:var(--ok-bg)}.lado.pierde{color:var(--ink-3);text-decoration:line-through}
+    .lado form button{border:1px solid var(--line-2);background:rgba(255,255,255,.08);color:var(--ink);border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
     .lado .nom{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 @endpush
@@ -74,7 +74,7 @@
                     @if($candidatos->isEmpty())
                         <p class="sub">Todos los registrados ya están inscritos, o nadie se ha registrado todavía.</p>
                     @else
-                        <div style="max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:12px">
+                        <div style="max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:12px;background:rgba(0,0,0,.25)">
                             @foreach($candidatos as $c)
                                 <label class="check" style="padding:6px 0"><input type="checkbox" name="participants[]" value="{{ $c->id }}"> <span class="code">{{ $c->code }}</span> {{ $c->name }}</label>
                             @endforeach

@@ -33,7 +33,7 @@
                         <td style="text-align:right;white-space:nowrap">
                             <details style="display:inline-block;text-align:left">
                                 <summary class="btn ghost sm" style="list-style:none">Editar</summary>
-                                <form method="POST" action="{{ route('panel.estaciones.update', $s) }}" style="position:absolute;z-index:3;background:#fff;border:1px solid var(--line-2);border-radius:12px;padding:14px;margin-top:6px;width:260px;box-shadow:0 20px 40px -20px rgba(0,0,0,.4)">
+                                <form method="POST" action="{{ route('panel.estaciones.update', $s) }}" class="pop" style="position:absolute;z-index:3;margin-top:6px;width:260px">
                                     @csrf @method('PUT')
                                     <div class="field"><label>Nombre</label><input type="text" name="name" value="{{ $s->name }}" required></div>
                                     <div class="field"><label>Juego</label><select name="game_id">@foreach($juegos as $j)<option value="{{ $j->id }}" @selected($j->id === $s->game_id)>{{ $j->name }}</option>@endforeach</select></div>
@@ -83,7 +83,7 @@
                     </select>
                 </div>
                 <button class="btn block">Agregar</button>
-                <p class="sub" style="margin-top:10px">¿Falta un juego? <a href="{{ route('panel.juegos.index') }}" style="color:var(--brand);font-weight:700">Agrégalo al catálogo</a>.</p>
+                <p class="sub" style="margin-top:10px">¿Falta un juego? <a href="{{ route('panel.juegos.index') }}" style="color:var(--neon);font-weight:700">Agrégalo al catálogo</a>.</p>
             </form>
         </div>
         <div class="panel">
