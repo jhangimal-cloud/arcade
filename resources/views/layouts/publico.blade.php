@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Jugadores') — {{ config('arcade.marca') }}</title>
+    @if(config('arcade.logo'))<link rel="icon" type="image/png" href="{{ asset(config('arcade.logo')) }}">@endif
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -14,6 +15,8 @@
         .wrap{max-width:520px;margin:0 auto;padding:18px 16px 60px}
         .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 18px}
         .brand{font-family:var(--pixel);font-size:13px;color:var(--neon);text-shadow:0 0 14px rgba(56,240,255,.55);letter-spacing:.02em}
+        .brand-wrap{display:flex;align-items:center;gap:12px;min-width:0}
+        .logo{width:52px;height:52px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 2px rgba(255,255,255,.12),0 8px 22px -8px rgba(0,0,0,.8)}
         .brand small{display:block;font-family:var(--sans);font-size:11px;color:var(--muted);margin-top:6px;letter-spacing:.14em;text-transform:uppercase}
         .pill{display:inline-block;font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted);letter-spacing:.04em}
         .card{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01)),var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:14px;box-shadow:0 20px 50px -30px rgba(0,0,0,.9)}
@@ -49,7 +52,10 @@
 <body>
 <div class="wrap">
     <div class="top">
-        <a class="brand" href="{{ route('yo') }}">{{ config('arcade.marca') }}<small>{{ config('arcade.lema') }}</small></a>
+        <a class="brand-wrap" href="{{ route('yo') }}">
+            @if(config('arcade.logo'))<img class="logo" src="{{ asset(config('arcade.logo')) }}" alt="">@endif
+            <span class="brand">{{ config('arcade.marca') }}<small>{{ config('arcade.lema') }}</small></span>
+        </a>
         @yield('top-right')
     </div>
     @if(session('status'))<div class="flash">{{ session('status') }}</div>@endif

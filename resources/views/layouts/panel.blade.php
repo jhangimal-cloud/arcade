@@ -4,6 +4,7 @@
     <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Panel') — {{ config('arcade.marca') }}</title>
+    @if(config('arcade.logo'))<link rel="icon" type="image/png" href="{{ asset(config('arcade.logo')) }}">@endif
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         /* Misma estética que ven los jugadores: noche, neón y fuente de píxeles en los títulos. Los datos van en Inter para leerse rápido en la tablet. */
@@ -13,6 +14,8 @@
         a{color:inherit;text-decoration:none}
         .bar{background:rgba(7,6,24,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);color:var(--ink-2);display:flex;align-items:center;gap:18px;padding:0 22px;height:58px;position:sticky;top:0;z-index:5}
         .bar .brand{font-family:var(--pixel);font-size:12px;color:var(--neon);text-shadow:0 0 14px rgba(56,240,255,.55);white-space:nowrap}
+        .bar .brand{display:flex;align-items:center;gap:10px}
+        .bar .brand img{width:34px;height:34px;border-radius:50%}
         .bar .brand span{color:var(--gold);text-shadow:0 0 14px rgba(255,210,63,.5)}
         .bar nav{display:flex;gap:4px;margin-left:10px;overflow-x:auto;min-width:0;scrollbar-width:none}
         .bar nav a{padding:8px 12px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink-2);white-space:nowrap}
@@ -64,7 +67,7 @@
 </head>
 <body>
 <div class="bar">
-    <a class="brand" href="{{ route('panel.eventos.index') }}">{{ config('arcade.marca') }} <span>▶ PANEL</span></a>
+    <a class="brand" href="{{ route('panel.eventos.index') }}">@if(config('arcade.logo'))<img src="{{ asset(config('arcade.logo')) }}" alt="">@endif{{ config('arcade.marca') }} <span>▶ PANEL</span></a>
     <nav>
         <a href="{{ route('panel.eventos.index') }}" class="{{ request()->routeIs('panel.eventos.*') || request()->routeIs('panel.torneos.*') || request()->routeIs('panel.participantes.*') ? 'on' : '' }}">Eventos</a>
         <a href="{{ route('panel.juegos.index') }}" class="{{ request()->routeIs('panel.juegos.*') ? 'on' : '' }}">Catálogo de juegos</a>
