@@ -8,6 +8,8 @@
         <a class="btn ghost" href="{{ route('panel.eventos.qr', $evento) }}" target="_blank">Imprimir QR</a>
         <a class="btn ghost" href="{{ route('tv', $evento) }}" target="_blank">Pantalla TV</a>
         <a class="btn ghost" href="{{ route('ranking.evento', $evento) }}" target="_blank">Rankings</a>
+        <a class="btn ghost" href="{{ route('panel.eventos.compartir', $evento) }}">Imágenes para redes</a>
+        <a class="btn ghost" href="{{ route('panel.eventos.resultados', $evento) }}">Resultados (Excel)</a>
     </div>
 </div>
 

@@ -46,6 +46,8 @@ Route::middleware('auth')->prefix('panel')->name('panel.')->group(function () {
 
     Route::resource('eventos', Panel\EventController::class)->except('destroy')->parameters(['eventos' => 'event']);
     Route::get('eventos/{event}/qr', [Panel\StationController::class, 'qr'])->name('eventos.qr');
+    Route::get('eventos/{event}/resultados.csv', [Panel\ResultadosController::class, 'csv'])->name('eventos.resultados');
+    Route::get('eventos/{event}/compartir', [Panel\ResultadosController::class, 'compartir'])->name('eventos.compartir');
     Route::post('eventos/{event}/estaciones', [Panel\StationController::class, 'store'])->name('estaciones.store');
     Route::put('estaciones/{station}', [Panel\StationController::class, 'update'])->name('estaciones.update');
     Route::delete('estaciones/{station}', [Panel\StationController::class, 'destroy'])->name('estaciones.destroy');
