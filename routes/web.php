@@ -74,4 +74,17 @@ Route::middleware('auth')->prefix('panel')->name('panel.')->group(function () {
     Route::post('torneos/{tournament}/finalizar', [Panel\TournamentController::class, 'finalizar'])->name('torneos.finalizar');
     Route::delete('torneos/{tournament}', [Panel\TournamentController::class, 'destroy'])->name('torneos.destroy');
     Route::post('cruces/{match}/resultado', [Panel\TournamentController::class, 'resultado'])->name('cruces.resultado');
+
+    // Cada uno, su contraseña.
+    Route::get('mi-cuenta', [Panel\CuentaController::class, 'edit'])->name('cuenta.edit');
+    Route::put('mi-cuenta', [Panel\CuentaController::class, 'update'])->middleware('throttle:10,1')->name('cuenta.update');
+
+    // Quién entra al panel: solo administradores.
+    Route::middleware('admin')->group(function () {
+        Route::get('usuarios', [Panel\UsuarioController::class, 'index'])->name('usuarios.index');
+        Route::post('usuarios', [Panel\UsuarioController::class, 'store'])->name('usuarios.store');
+        Route::get('usuarios/{user}', [Panel\UsuarioController::class, 'edit'])->name('usuarios.edit');
+        Route::put('usuarios/{user}', [Panel\UsuarioController::class, 'update'])->name('usuarios.update');
+        Route::delete('usuarios/{user}', [Panel\UsuarioController::class, 'destroy'])->name('usuarios.destroy');
+    });
 });

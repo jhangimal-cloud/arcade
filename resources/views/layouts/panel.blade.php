@@ -14,10 +14,10 @@
         .bar{background:rgba(7,6,24,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);color:var(--ink-2);display:flex;align-items:center;gap:18px;padding:0 22px;height:58px;position:sticky;top:0;z-index:5}
         .bar .brand{font-family:var(--pixel);font-size:12px;color:var(--neon);text-shadow:0 0 14px rgba(56,240,255,.55);white-space:nowrap}
         .bar .brand span{color:var(--gold);text-shadow:0 0 14px rgba(255,210,63,.5)}
-        .bar nav{display:flex;gap:4px;margin-left:10px}
-        .bar nav a{padding:8px 12px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink-2)}
+        .bar nav{display:flex;gap:4px;margin-left:10px;overflow-x:auto;min-width:0;scrollbar-width:none}
+        .bar nav a{padding:8px 12px;border-radius:9px;font-size:14px;font-weight:600;color:var(--ink-2);white-space:nowrap}
         .bar nav a.on,.bar nav a:hover{background:rgba(255,255,255,.08);color:#fff}
-        .bar form{margin-left:auto}.bar form button{background:none;border:none;color:var(--ink-3);font:inherit;font-size:13px;cursor:pointer}
+        .bar form{margin-left:auto;flex-shrink:0}.bar form button{background:none;border:none;color:var(--ink-3);font:inherit;font-size:13px;cursor:pointer}
         .main{max-width:1100px;margin:0 auto;padding:26px 20px 60px}
         .head{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px}
         h1{font-family:var(--pixel);font-size:18px;line-height:1.5;color:#fff;text-shadow:0 0 18px rgba(122,92,255,.6);text-wrap:balance}
@@ -58,7 +58,7 @@
         .pop{background:var(--card-2);border:1px solid var(--line-2);border-radius:12px;padding:14px;box-shadow:0 20px 40px -20px #000}
         .tablewrap{overflow-x:auto}
         details summary::-webkit-details-marker{display:none}
-        @media(max-width:820px){.cols,.row{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.bar nav{display:none}h1{font-size:15px}}
+        @media(max-width:820px){.cols,.row{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.bar{gap:10px;padding:0 12px}.bar .brand span{display:none}.bar form button{font-size:0}.bar form button::after{content:'Salir';font-size:13px}h1{font-size:15px}}
     </style>
     @stack('estilos')
 </head>
@@ -68,6 +68,10 @@
     <nav>
         <a href="{{ route('panel.eventos.index') }}" class="{{ request()->routeIs('panel.eventos.*') || request()->routeIs('panel.torneos.*') || request()->routeIs('panel.participantes.*') ? 'on' : '' }}">Eventos</a>
         <a href="{{ route('panel.juegos.index') }}" class="{{ request()->routeIs('panel.juegos.*') ? 'on' : '' }}">Catálogo de juegos</a>
+        @if(auth()->user()->is_admin)
+            <a href="{{ route('panel.usuarios.index') }}" class="{{ request()->routeIs('panel.usuarios.*') ? 'on' : '' }}">Usuarios</a>
+        @endif
+        <a href="{{ route('panel.cuenta.edit') }}" class="{{ request()->routeIs('panel.cuenta.*') ? 'on' : '' }}">Mi cuenta</a>
     </nav>
     <form method="POST" action="{{ route('panel.salir') }}">@csrf<button>Salir · {{ auth()->user()->name }}</button></form>
 </div>
