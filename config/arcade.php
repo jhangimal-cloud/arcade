@@ -8,6 +8,21 @@ return [
     'logo'   => env('ARCADE_LOGO'),
     // WhatsApp del negocio para el pie de las pantallas públicas (opcional).
     'whatsapp' => env('ARCADE_WHATSAPP'),
+    // Paleta de la marca. Por defecto, el neón original; cada negocio pone la suya en .env,
+    // ENTRE COMILLAS: sin ellas, el # se lee como comentario y el valor llega vacío.
+    // Un valor vacío cae al color por defecto, para que la app nunca se quede sin colores.
+    // Las superficies (tarjetas, fondos secundarios) se derivan de fondo y resplandor.
+    'colores' => [
+        'acento'       => env('ARCADE_COLOR_ACENTO') ?: '#38f0ff',     // botones, títulos, marcas
+        'secundario'   => env('ARCADE_COLOR_SECUNDARIO') ?: '#7a5cff', // degradados y brillos
+        'oro'          => env('ARCADE_COLOR_ORO') ?: '#ffd23f',        // primer puesto, códigos
+        'exito'        => env('ARCADE_COLOR_EXITO') ?: '#b6ff3f',      // avisos buenos, ganador
+        'alerta'       => env('ARCADE_COLOR_ALERTA') ?: '#ff3fa4',     // errores, borrar
+        'fondo'        => env('ARCADE_COLOR_FONDO') ?: '#0b0a1a',
+        'resplandor'   => env('ARCADE_COLOR_RESPLANDOR') ?: '#2a1f6b', // halo del fondo y tono de las tarjetas
+        'texto_acento' => env('ARCADE_COLOR_TEXTO_ACENTO') ?: '#07071a', // texto sobre botones de acento
+    ],
+
     // Segundos entre refrescos de la pantalla de TV.
     'tv_segundos' => (int) env('ARCADE_TV_SEGUNDOS', 12),
     // Segundos entre refrescos de la ficha del jugador en su celular.

@@ -30,8 +30,8 @@
     @keyframes sube{0%{box-shadow:0 0 0 2px var(--lime),0 0 40px -6px var(--lime)}100%{box-shadow:0 20px 50px -30px rgba(0,0,0,.9)}}
     @keyframes baja{0%{box-shadow:0 0 0 2px var(--pink),0 0 40px -6px var(--pink)}100%{box-shadow:0 20px 50px -30px rgba(0,0,0,.9)}}
     .aviso{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));width:min(480px,calc(100% - 32px));background:var(--bg-2);border:1px solid var(--line);border-radius:14px;padding:13px 16px;font-weight:700;font-size:14.5px;box-shadow:0 20px 40px -16px #000;z-index:20;text-align:center}
-    .aviso.sube{border-color:rgba(182,255,63,.55);color:var(--lime)}
-    .aviso.baja{border-color:rgba(255,63,164,.55);color:#ffb3d9}
+    .aviso.sube{border-color:color-mix(in srgb,var(--lime) 55%,transparent);color:var(--lime)}
+    .aviso.baja{border-color:color-mix(in srgb,var(--pink) 55%,transparent);color:var(--bad)}
     @media(prefers-reduced-motion:reduce){.card.sube,.card.baja{animation:none}.punto{box-shadow:none}}
 </style>
 <script>

@@ -6,14 +6,14 @@
     @if(config('arcade.logo'))<link rel="icon" type="image/png" href="{{ asset(config('arcade.logo')) }}">@endif
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
     <style>
-        :root{--bg:#07061a;--card:#15123a;--line:rgba(255,255,255,.1);--text:#f1efff;--muted:#9a95c9;--neon:#38f0ff;--gold:#ffd23f;--lime:#b6ff3f;--pixel:"Press Start 2P",monospace;--sans:"Inter",system-ui,sans-serif}
+        :root{--line:rgba(255,255,255,.1);--pixel:"Press Start 2P",monospace;--sans:"Inter",system-ui,sans-serif}
         *{box-sizing:border-box;margin:0;padding:0}
         html,body{height:100%}
-        body{font-family:var(--sans);background:radial-gradient(1400px 700px at 50% -20%,#2d1f78 0%,var(--bg) 60%);color:var(--text);overflow:hidden;cursor:none}
+        body{font-family:var(--sans);background:radial-gradient(1400px 700px at 50% -20%,var(--glow) 0%,var(--bg) 60%);color:var(--text);overflow:hidden;cursor:none}
         .top{display:flex;align-items:center;justify-content:space-between;padding:26px 40px 10px}
-        .brand{font-family:var(--pixel);font-size:22px;color:var(--neon);text-shadow:0 0 20px rgba(56,240,255,.6)}
+        .brand{font-family:var(--pixel);font-size:22px;color:var(--neon);text-shadow:0 0 20px color-mix(in srgb,var(--neon) 60%,transparent)}
         .brand-wrap{display:flex;align-items:center;gap:20px}
-        .logo{width:84px;height:84px;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.15),0 0 40px -6px rgba(56,240,255,.45)}
+        .logo{width:84px;height:84px;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.15),0 0 40px -6px color-mix(in srgb,var(--neon) 45%,transparent)}
         .brand small{display:block;font-family:var(--sans);font-size:16px;color:var(--muted);margin-top:10px;font-weight:600}
         .meta{text-align:right;font-size:18px;color:var(--muted);font-weight:600}
         .meta b{color:var(--text);font-size:30px;display:block}
@@ -36,6 +36,7 @@
         .fade{animation:fade .6s ease}
         @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
     </style>
+    @include('partials.tema')
 </head>
 <body>
     <div class="top">
@@ -72,7 +73,7 @@
         } else {
             cuerpo = t.filas.map(f => `<div class="fila p${f.posicion}"><div class="pos">${f.posicion}</div><div class="nom">${esc(f.nombre)}</div><div class="marca">${esc(f.marca)}</div></div>`).join('') || '<div class="vacio">Aún sin marcas</div>';
         }
-        return `<div class="card fade" style="border-color:rgba(255,210,63,.45)"><h2>🏆 ${esc(t.nombre)}</h2><div class="plat">Torneo · ${esc(t.juego)}</div>${cuerpo}</div>`;
+        return `<div class="card fade" style="border-color:color-mix(in srgb,var(--gold) 45%,transparent)"><h2>🏆 ${esc(t.nombre)}</h2><div class="plat">Torneo · ${esc(t.juego)}</div>${cuerpo}</div>`;
     }
 
     function pintar() {

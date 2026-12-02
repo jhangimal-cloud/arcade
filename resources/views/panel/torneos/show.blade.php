@@ -6,7 +6,7 @@
     .ronda{min-width:220px;display:flex;flex-direction:column;justify-content:space-around;gap:12px}
     .ronda-t{font-family:var(--pixel);font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
     .cruce{border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:rgba(0,0,0,.3)}
-    .cruce.listo{border-color:var(--neon);box-shadow:0 0 0 3px rgba(56,240,255,.15)}
+    .cruce.listo{border-color:var(--neon);box-shadow:0 0 0 3px color-mix(in srgb,var(--neon) 15%,transparent)}
     .lado{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;font-size:14px;border-bottom:1px solid var(--line)}
     .lado:last-child{border-bottom:none}
     .lado.gana{color:var(--lime);font-weight:800;background:var(--ok-bg)}.lado.pierde{color:var(--ink-3);text-decoration:line-through}

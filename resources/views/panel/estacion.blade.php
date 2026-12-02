@@ -4,7 +4,7 @@
 <style>
     .grande input{font-size:24px!important;padding:16px!important;font-family:var(--pixel)!important;text-align:center;letter-spacing:.1em;text-transform:uppercase}
     .sug{position:relative}.sug ul{position:absolute;left:0;right:0;top:100%;background:var(--card-2);border:1px solid var(--line-2);border-radius:10px;list-style:none;z-index:4;box-shadow:0 20px 40px -20px rgba(0,0,0,.4);display:none;max-height:260px;overflow:auto}
-    .sug ul li{padding:10px 14px;cursor:pointer;font-size:15px;border-bottom:1px solid var(--line)}.sug ul li:hover{background:rgba(56,240,255,.12)}.sug ul li b{color:var(--gold);margin-right:8px;font-family:var(--pixel);font-size:11px;letter-spacing:.08em}
+    .sug ul li{padding:10px 14px;cursor:pointer;font-size:15px;border-bottom:1px solid var(--line)}.sug ul li:hover{background:color-mix(in srgb,var(--neon) 12%,transparent)}.sug ul li b{color:var(--gold);margin-right:8px;font-family:var(--pixel);font-size:11px;letter-spacing:.08em}
     .gan{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .gan label{border:2px solid var(--line-2);border-radius:12px;padding:14px;text-align:center;font-weight:800;cursor:pointer;font-size:16px;background:rgba(0,0,0,.25)}
     .gan input{display:none}.gan input:checked+span{color:var(--ok)}

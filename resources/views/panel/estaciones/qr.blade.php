@@ -7,7 +7,7 @@
         body{font-family:"Inter",system-ui,sans-serif;margin:0;color:#111}
         .hoja{page-break-after:always;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;box-sizing:border-box}
         .logo{width:150px;height:150px;border-radius:50%;margin-bottom:10px}
-        .marca{font-size:20px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#5b3df5}
+        .marca{font-size:20px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:{{ config('arcade.colores.acento') }}}
         h1{font-size:42px;margin:8px 0 4px;font-weight:900;letter-spacing:-.02em}
         .juego{font-size:26px;font-weight:700;color:#444;margin-bottom:28px}
         .qr{border:6px solid #111;border-radius:28px;padding:18px;display:inline-block}
@@ -15,7 +15,7 @@
         .paso{font-size:24px;font-weight:700;margin-top:28px}
         .paso small{display:block;font-size:17px;font-weight:500;color:#555;margin-top:6px}
         .url{font-size:13px;color:#888;margin-top:22px;word-break:break-all}
-        .btn{position:fixed;top:14px;right:14px;background:#5b3df5;color:#fff;border:none;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+        .btn{position:fixed;top:14px;right:14px;background:{{ config('arcade.colores.acento') }};color:{{ config('arcade.colores.texto_acento') }};color:#fff;border:none;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
         @media print{.btn{display:none}}
     </style>
 </head>
