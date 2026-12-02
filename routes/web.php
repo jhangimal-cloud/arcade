@@ -19,6 +19,7 @@ Route::get('/qr/{station:token}', [QrController::class, 'mostrar'])->name('qr.mo
 Route::post('/qr/{station:token}', [QrController::class, 'registrar'])->middleware('throttle:20,1')->name('qr.registrar');
 
 Route::get('/yo', [ParticipanteController::class, 'yo'])->name('yo');
+Route::get('/yo/en-vivo', [ParticipanteController::class, 'enVivo'])->middleware('throttle:60,1')->name('yo.en-vivo');
 Route::get('/entrar', [ParticipanteController::class, 'recuperarForm'])->name('recuperar');
 Route::post('/entrar', [ParticipanteController::class, 'recuperar'])->middleware('throttle:10,1')->name('recuperar.enviar');
 Route::post('/yo/salir', [ParticipanteController::class, 'salir'])->name('yo.salir');
