@@ -24,8 +24,15 @@ worker de colas.
    ambiente (`arcade-dev` o `arcade-prod`, cada sitio con el suyo).
 9. Reinicia `arcade-<ambiente>-queue` y comprueba que volvió a arrancar.
 10. Comprueba que el sitio responde 200, 301 o 302.
-11. Si no responde, vuelve al commit del paso 2, rehace dependencias y cachés,
-    reinicia el worker y anota el fallo.
+11. Si no responde, **o si falló cualquiera de los pasos 5 a 8**, vuelve al
+    commit del paso 2, rehace dependencias y cachés, reinicia el worker y anota
+    el fallo con el paso que lo causó (`FALLO (composer)`, `FALLO (migraciones)`,
+    `FALLO (cachés)`, `FALLO (permisos)` o el código que dio el sitio).
+
+Los pasos 1 a 4 abortan sin tocar nada: hasta el `pull` el sitio sigue como
+estaba. Del 5 en adelante el código ya es el nuevo, así que un fallo no aborta:
+revierte. Antes sólo revertía el paso 10, y un `composer install` o una migración
+que fallaban dejaban el sitio a medio instalar.
 
 Cada ejecución queda registrada en `/var/log/arcade/deploy.log` con fecha,
 commit previo, commit nuevo y resultado.
@@ -61,6 +68,13 @@ La reversa devuelve el **código**, no la base de datos. Si una migración alter
 datos, hay que restaurar a mano el respaldo que el propio script dejó anotado en
 el log. Revertir migraciones automáticamente puede destruir datos, así que se
 deja como decisión humana.
+
+Vale también para una migración que falla a la mitad: el código vuelve al
+anterior, pero lo que esa migración alcanzó a cambiar se queda (MariaDB no
+deshace un `ALTER TABLE`). Por eso conviene que las migraciones sólo añadan.
+
+Si la propia reversa no logra devolver el código, el registro no dice
+«revertido»: dice `NO se pudo revertir` y el commit en el que quedó.
 
 ## Correr las pruebas después de un deploy
 
@@ -128,12 +142,38 @@ sudo /var/www/arcade-prod/deploy/deploy.sh prod
 ```
 
 Mientras se trabaja en una rama que no es `main`, conviene pausar el cron: el
-deploy abortaría cada dos minutos por rama incorrecta y llenaría el registro.
+deploy abortaría por rama incorrecta y, al tercer intento, el freno dejaría ese
+commit apuntado como fallido.
 
 ```bash
 mv /etc/cron.d/arcade-dev-deploy /root/arcade-dev-deploy.pausado   # pausar
 mv /root/arcade-dev-deploy.pausado /etc/cron.d/arcade-dev-deploy   # reanudar
 ```
+
+## El freno: un commit que falla no se repite
+
+El auto-deploy carga `deploy/freno.sh`. Sin él, el cron repetía en cada ciclo un
+commit que no pasaba. Pasó el 2 de diciembre de 2026: ocho ciclos seguidos, uno
+cada dos minutos, abortando por rama incorrecta y por cambios sin confirmar.
+
+- Si el commit **se publicó y hubo que revertirlo**, no se vuelve a intentar.
+  Cuenta aquí todo lo que falla después del `pull`: composer, migraciones,
+  cachés, permisos o la verificación final.
+- Si falló **sin llegar a cambiar el código** (el respaldo, el `pull`), se
+  reintenta en el ciclo siguiente, hasta tres veces en total.
+- Si aun así el sitio quedó en el commit nuevo —el proceso murió de golpe, o la
+  reversa no pudo devolver el código—, el cron no lo repite y lo anota con
+  «ATENCIÓN»: hay que revisarlo a mano.
+
+El freno vale sólo para ese commit. Lo normal es destrabarlo con el arreglo: el
+siguiente merge a `main` se despliega como siempre. Para repetir el mismo commit:
+
+```bash
+rm /var/lib/arcade/auto-deploy-dev.fallido
+```
+
+El archivo guarda el commit y los intentos que lleva. Sólo existe mientras hay
+un fallo pendiente; un deploy bueno lo borra.
 
 ## Planificador de tareas
 

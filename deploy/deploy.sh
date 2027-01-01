@@ -5,8 +5,10 @@
 #   deploy.sh dev    -> /var/www/arcade-dev   rama main
 #   deploy.sh prod   -> /var/www/arcade-prod  rama main
 #
-# Nunca ejecuta seeders. Si la verificación final falla, vuelve solo al commit
-# anterior. Requiere root: ajusta propietarios de storage y bootstrap/cache.
+# Nunca ejecuta seeders. Si algo falla después de traer el código --las
+# dependencias, las migraciones, las cachés, los permisos o la verificación
+# final--, vuelve solo al commit anterior. Requiere root: ajusta propietarios de
+# storage y bootstrap/cache.
 #
 # Reinicia el worker de colas del ambiente: sin eso la cola sigue ejecutando el
 # código anterior y los trabajos nuevos fallan en silencio.
@@ -49,6 +51,7 @@ LOG="${LOG_DIR}/deploy.log"
 INICIO="$(date '+%Y-%m-%d %H:%M:%S')"
 COMMIT_PREVIO=""
 COMMIT_NUEVO=""
+DUMP=""
 
 mkdir -p "$RESPALDOS" "$LOG_DIR"
 chmod 700 "$RESPALDOS"
@@ -107,22 +110,102 @@ reiniciar_worker() {
     return 0
 }
 
-# Pregunta al sitio desde la propia máquina. Por HTTPS si ya tiene certificado;
-# por HTTP mientras no lo tenga (el dominio nuevo espera su DNS y su certbot).
+# Pregunta al sitio desde la propia máquina y devuelve el código HTTP. Por HTTPS
+# si ya tiene certificado; por HTTP mientras no lo tenga (el dominio nuevo espera
+# su DNS y su certbot). Si no contesta devuelve 000: curl ya lo escribe así, de
+# modo que no hay que añadirlo (añadiéndolo salía 000000 en el registro).
 verificar_sitio() {
+    local codigo
     if [ -d "/etc/letsencrypt/live/${DOMINIO}" ]; then
-        curl -s -o /dev/null -w '%{http_code}' -m 20 -k \
-            --resolve "${DOMINIO}:443:127.0.0.1" "https://${DOMINIO}/" || echo 000
+        codigo="$(curl -s -o /dev/null -w '%{http_code}' -m 20 -k \
+            --resolve "${DOMINIO}:443:127.0.0.1" "https://${DOMINIO}/")" || true
     else
-        curl -s -o /dev/null -w '%{http_code}' -m 20 \
-            --resolve "${DOMINIO}:80:127.0.0.1" "http://${DOMINIO}/" || echo 000
+        codigo="$(curl -s -o /dev/null -w '%{http_code}' -m 20 \
+            --resolve "${DOMINIO}:80:127.0.0.1" "http://${DOMINIO}/")" || true
     fi
+    echo "${codigo:-000}"
 }
 
 # Lee un valor del .env sin exponerlo en la salida ni en la lista de procesos.
 env_val() {
     grep -E "^$1=" "$RUTA/.env" | head -1 | cut -d= -f2- \
         | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
+}
+
+# Los recorridos de storage pueden tropezar con un archivo que el sitio borró a
+# mitad de camino (una sesión, una vista compilada). Eso no es un fallo del
+# deploy: se repite una vez, y sólo cuenta si vuelve a fallar.
+dos_veces() { "$@" 2>/dev/null || "$@"; }
+
+# Propietarios y permisos. Va en una función para poder revertir si falla: como
+# se llama con "|| revertir", aquí dentro set -e no actúa y cada orden que
+# importa lleva su "|| return 1".
+#
+# Todo lo anterior corre como root y deja archivos de root que php-fpm (que corre
+# como $USUARIO) no puede escribir; config.php además queda en 644 con los
+# secretos legibles. Cada ambiente tiene su propio usuario, así que un sitio no
+# puede leer los secretos del otro.
+ajustar_permisos() {
+    dos_veces chown -R "$USUARIO:$USUARIO" storage bootstrap/cache          || return 1
+    dos_veces find storage bootstrap/cache -type d -exec chmod 770 {} +     || return 1
+    dos_veces find storage bootstrap/cache -type f -exec chmod 660 {} +     || return 1
+    # Lo que nginx sirve como estático debe seguir siendo legible por www-data.
+    if [ -d storage/app/public ]; then
+        chmod 755 storage storage/app storage/app/public                    || return 1
+        find storage/app/public -type d -exec chmod 755 {} + 2>/dev/null || true
+        find storage/app/public -type f -exec chmod 644 {} + 2>/dev/null || true
+    fi
+    chmod 600 bootstrap/cache/config.php                                    || return 1
+    chown "$USUARIO:$USUARIO" bootstrap/cache/config.php                    || return 1
+    chmod 600 .env                                                          || return 1
+    chown "$USUARIO:$USUARIO" .env                                          || return 1
+    # deploy/ se queda de root: cron lo ejecuta como root, así que el usuario del
+    # sitio no debe poder modificar lo que se ejecutará con privilegios.
+    chown -R root:root deploy 2>/dev/null || true
+    chmod 700 deploy/*.sh 2>/dev/null || true
+}
+
+# Vuelve al commit anterior y termina. La llama cualquier paso posterior al pull
+# que falle, no sólo la verificación final. Antes, si fallaban composer, las
+# migraciones, las cachés o los permisos, el script salía sin más y el sitio se
+# quedaba sirviendo el código nuevo con las dependencias, la base o las cachés
+# del anterior: a medio instalar y sin que nada lo devolviera.
+#   $1 = qué falló, para el registro: el código HTTP o el nombre del paso
+#   $2 = lo mismo en una frase, para la salida
+revertir() {
+    local que="$1" motivo="$2" orden tras
+
+    echo "!! $motivo. Revirtiendo a $COMMIT_PREVIO" >&2
+    if ! git reset --hard "$COMMIT_PREVIO" >/dev/null 2>&1; then
+        # Sin el código de antes no tiene sentido rehacer lo demás, y decir
+        # "revertido" sería mentir. Queda dicho tal cual, para quien lo revise.
+        echo "!! No se pudo volver a $COMMIT_PREVIO: el sitio queda en $COMMIT_NUEVO a medio desplegar." >&2
+        echo "!! Hay que revisarlo a mano. Respaldo de la base: $DUMP" >&2
+        registrar "FALLO ($que) -> NO se pudo revertir: queda en $COMMIT_NUEVO a medio desplegar"
+        exit 1
+    fi
+    # vendor/ no lo toca git: si el commit que se revierte cambiaba composer.lock,
+    # el código viejo se quedaría con las dependencias nuevas. Sin esto la reversa
+    # deja el sitio en un estado que no es ni el de antes ni el de después.
+    COMPOSER_ALLOW_SUPERUSER=1 composer install "${COMPOSER_FLAGS[@]}" \
+        --no-interaction --no-progress --quiet >/dev/null 2>&1 || true
+    for orden in config:clear route:clear view:clear config:cache route:cache view:cache; do
+        php artisan "$orden" >/dev/null 2>&1 || true
+    done
+    chown -R "$USUARIO:$USUARIO" storage bootstrap/cache 2>/dev/null || true
+    chmod 600 bootstrap/cache/config.php 2>/dev/null || true
+    chown "$USUARIO:$USUARIO" bootstrap/cache/config.php 2>/dev/null || true
+    chown -R root:root deploy 2>/dev/null || true
+    # El worker también volvió atrás: si no, se queda con el código que falló.
+    reiniciar_worker || true
+
+    tras="$(verificar_sitio)"
+
+    echo "!! Reversa aplicada. El sitio responde ahora: $tras" >&2
+    echo "!! ATENCIÓN: se revirtió el CÓDIGO, no la base de datos." >&2
+    echo "!! Si la migración alteró datos, restaura a mano: $DUMP" >&2
+    registrar "FALLO ($que) -> revertido a $COMMIT_PREVIO (sitio: $tras)"
+    exit 1
 }
 
 cd "$RUTA"
@@ -168,48 +251,28 @@ COMMIT_NUEVO="$(git rev-parse --short HEAD)"
 paso "commit nuevo: $COMMIT_NUEVO"
 
 # --- (e) dependencias ---------------------------------------------------------
+# Desde aquí el código ya es el nuevo: lo que falle no aborta, revierte.
 paso "composer install ${COMPOSER_FLAGS[*]}"
 COMPOSER_ALLOW_SUPERUSER=1 composer install "${COMPOSER_FLAGS[@]}" \
     --no-interaction --no-progress --quiet \
-    || fallar "composer install falló"
+    || revertir "composer" "composer install falló"
 
 # --- (f) migraciones (NUNCA seeders) -----------------------------------------
 paso "php artisan migrate --force"
 php artisan migrate --force --no-interaction >/dev/null \
-    || fallar "las migraciones fallaron"
+    || revertir "migraciones" "Las migraciones fallaron"
 
 # --- (g) cachés ---------------------------------------------------------------
 paso "regenerando cachés"
-php artisan config:clear >/dev/null
-php artisan route:clear  >/dev/null
-php artisan view:clear   >/dev/null
-php artisan config:cache >/dev/null
-php artisan route:cache  >/dev/null
-php artisan view:cache   >/dev/null
+for ORDEN in config:clear route:clear view:clear config:cache route:cache view:cache; do
+    php artisan "$ORDEN" >/dev/null \
+        || revertir "cachés" "php artisan $ORDEN falló"
+done
 
 # --- (h) propietarios y permisos ---------------------------------------------
-# Todo lo anterior corre como root y deja archivos de root que php-fpm (que corre
-# como $USUARIO) no puede escribir; config.php además queda en 644 con los
-# secretos legibles. Cada ambiente tiene su propio usuario, así que un sitio no
-# puede leer los secretos del otro.
 paso "ajustando propietarios y permisos para $USUARIO"
-chown -R "$USUARIO:$USUARIO" storage bootstrap/cache
-find storage bootstrap/cache -type d -exec chmod 770 {} +
-find storage bootstrap/cache -type f -exec chmod 660 {} +
-# Lo que nginx sirve como estático debe seguir siendo legible por www-data.
-if [ -d storage/app/public ]; then
-    chmod 755 storage storage/app storage/app/public
-    find storage/app/public -type d -exec chmod 755 {} + 2>/dev/null || true
-    find storage/app/public -type f -exec chmod 644 {} + 2>/dev/null || true
-fi
-chmod 600 bootstrap/cache/config.php
-chown "$USUARIO:$USUARIO" bootstrap/cache/config.php
-chmod 600 .env
-chown "$USUARIO:$USUARIO" .env
-# deploy/ se queda de root: cron lo ejecuta como root, así que el usuario del
-# sitio no debe poder modificar lo que se ejecutará con privilegios.
-chown -R root:root deploy 2>/dev/null || true
-chmod 700 deploy/*.sh 2>/dev/null || true
+ajustar_permisos \
+    || revertir "permisos" "No se pudieron ajustar propietarios y permisos"
 
 # --- (i) worker de colas ------------------------------------------------------
 # Va después de los permisos y antes de verificar: cuando el sitio conteste, la
@@ -245,30 +308,4 @@ if [ "$CODIGO" = "200" ] || [ "$CODIGO" = "301" ] || [ "$CODIGO" = "302" ]; then
 fi
 
 # --- (k) reversa --------------------------------------------------------------
-echo "!! El sitio respondió $CODIGO. Revirtiendo a $COMMIT_PREVIO" >&2
-git reset --hard "$COMMIT_PREVIO" >/dev/null 2>&1 || true
-# vendor/ no lo toca git: si el commit que se revierte cambiaba composer.lock,
-# el código viejo se quedaría con las dependencias nuevas. Sin esto la reversa
-# deja el sitio en un estado que no es ni el de antes ni el de después.
-COMPOSER_ALLOW_SUPERUSER=1 composer install "${COMPOSER_FLAGS[@]}" \
-    --no-interaction --no-progress --quiet >/dev/null 2>&1 || true
-php artisan config:clear >/dev/null 2>&1 || true
-php artisan route:clear  >/dev/null 2>&1 || true
-php artisan view:clear   >/dev/null 2>&1 || true
-php artisan config:cache >/dev/null 2>&1 || true
-php artisan route:cache  >/dev/null 2>&1 || true
-php artisan view:cache   >/dev/null 2>&1 || true
-chown -R "$USUARIO:$USUARIO" storage bootstrap/cache 2>/dev/null || true
-chmod 600 bootstrap/cache/config.php 2>/dev/null || true
-chown "$USUARIO:$USUARIO" bootstrap/cache/config.php 2>/dev/null || true
-chown -R root:root deploy 2>/dev/null || true
-# El worker también volvió atrás: si no, se queda con el código que falló.
-reiniciar_worker || true
-
-CODIGO_TRAS_REVERSA="$(verificar_sitio)"
-
-echo "!! Reversa aplicada. El sitio responde ahora: $CODIGO_TRAS_REVERSA" >&2
-echo "!! ATENCIÓN: se revirtió el CÓDIGO, no la base de datos." >&2
-echo "!! Si la migración alteró datos, restaura a mano: $DUMP" >&2
-registrar "FALLO ($CODIGO) -> revertido a $COMMIT_PREVIO (sitio: $CODIGO_TRAS_REVERSA)"
-exit 1
+revertir "$CODIGO" "El sitio respondió $CODIGO"
